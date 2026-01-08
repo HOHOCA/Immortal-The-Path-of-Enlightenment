@@ -20,56 +20,90 @@
     <div id="gameContainer" class="game-container" style="display: none;">
         <!-- 页签导航 -->
         <div class="tabs-nav">
-            <button class="tab-btn active" data-tab="game">游戏</button>
-            <button class="tab-btn" data-tab="history">历史回顾</button>
-            <button class="tab-btn" data-tab="achievements">成就</button>
-            <button class="tab-btn" data-tab="sects">门派</button>
-            <button class="tab-btn" data-tab="settings">设置</button>
+            <!-- 移动端汉堡菜单按钮 -->
+            <button id="mobileMenuBtn" class="mobile-menu-btn" aria-label="菜单">
+                <span class="hamburger-icon">☰</span>
+            </button>
+            <!-- 页签按钮 -->
+            <div class="tabs-nav-container">
+                <button class="tab-btn active" data-tab="game">
+                    <span class="tab-icon">🎮</span>
+                    <span class="tab-text">游戏</span>
+                </button>
+                <button class="tab-btn" data-tab="history">
+                    <span class="tab-icon">📖</span>
+                    <span class="tab-text">历史回顾</span>
+                </button>
+                <button class="tab-btn" data-tab="achievements">
+                    <span class="tab-icon">🏆</span>
+                    <span class="tab-text">成就</span>
+                </button>
+                <button class="tab-btn" data-tab="sects">
+                    <span class="tab-icon">🏛️</span>
+                    <span class="tab-text">门派</span>
+                </button>
+                <button class="tab-btn" data-tab="settings">
+                    <span class="tab-icon">⚙️</span>
+                    <span class="tab-text">设置</span>
+                </button>
+            </div>
+            <!-- 滚动指示器 -->
+            <div class="scroll-indicator scroll-indicator-left" id="scrollIndicatorLeft"></div>
+            <div class="scroll-indicator scroll-indicator-right" id="scrollIndicatorRight"></div>
         </div>
 
         <div class="main-content">
             <!-- 侧边固定属性面板 -->
-            <div class="fixed-attributes-panel">
-                <h3>属性</h3>
-                <div class="attribute-item">
-                    <span class="attr-label">修为：</span>
-                    <span id="attrCultivation" class="attr-value">0</span>
+            <div class="fixed-attributes-panel" id="attributesPanel">
+                <div class="attributes-panel-header">
+                    <h3>属性</h3>
+                    <button id="toggleAttributesBtn" class="toggle-attributes-btn" aria-label="折叠/展开属性面板">
+                        <span class="toggle-icon">▼</span>
+                    </button>
                 </div>
-                <div class="attribute-item">
-                    <span class="attr-label">境界：</span>
-                    <span id="attrRealm" class="attr-value">炼气期 一层</span>
-                </div>
-                <div class="attribute-item">
-                    <span class="attr-label">主线：</span>
-                    <span id="attrMainStory" class="attr-value">0/20</span>
-                </div>
-                <div class="attribute-item">
-                    <span class="attr-label">灵气：</span>
-                    <span id="attrSpirit" class="attr-value">100</span>
-                </div>
-                <div class="attribute-item">
-                    <span class="attr-label">体魄：</span>
-                    <span id="attrBody" class="attr-value">50</span>
-                </div>
-                <div class="attribute-item">
-                    <span class="attr-label">法术：</span>
-                    <span id="attrMagic" class="attr-value">50</span>
-                </div>
-                <div class="attribute-item">
-                    <span class="attr-label">机缘：</span>
-                    <span id="attrLuck" class="attr-value">10</span>
-                </div>
-                <div class="attribute-item">
-                    <span class="attr-label">门派好感度：</span>
-                    <span id="attrFavor" class="attr-value">0</span>
-                </div>
-                <div class="attribute-item">
-                    <span class="attr-label">声望：</span>
-                    <span id="attrReputation" class="attr-value">0</span>
-                </div>
-                <div class="attribute-item">
-                    <span class="attr-label">灵石：</span>
-                    <span id="attrSpiritStone" class="attr-value">0</span>
+                <div class="attributes-panel-content" id="attributesPanelContent">
+                    <div class="attributes-grid">
+                        <div class="attribute-item">
+                            <span class="attr-label">修为：</span>
+                            <span id="attrCultivation" class="attr-value">0</span>
+                        </div>
+                        <div class="attribute-item">
+                            <span class="attr-label">境界：</span>
+                            <span id="attrRealm" class="attr-value">炼气期 一层</span>
+                        </div>
+                        <div class="attribute-item">
+                            <span class="attr-label">主线：</span>
+                            <span id="attrMainStory" class="attr-value">0/20</span>
+                        </div>
+                        <div class="attribute-item">
+                            <span class="attr-label">灵气：</span>
+                            <span id="attrSpirit" class="attr-value">100</span>
+                        </div>
+                        <div class="attribute-item">
+                            <span class="attr-label">体魄：</span>
+                            <span id="attrBody" class="attr-value">50</span>
+                        </div>
+                        <div class="attribute-item">
+                            <span class="attr-label">法术：</span>
+                            <span id="attrMagic" class="attr-value">50</span>
+                        </div>
+                        <div class="attribute-item">
+                            <span class="attr-label">机缘：</span>
+                            <span id="attrLuck" class="attr-value">10</span>
+                        </div>
+                        <div class="attribute-item">
+                            <span class="attr-label">门派好感度：</span>
+                            <span id="attrFavor" class="attr-value">0</span>
+                        </div>
+                        <div class="attribute-item">
+                            <span class="attr-label">声望：</span>
+                            <span id="attrReputation" class="attr-value">0</span>
+                        </div>
+                        <div class="attribute-item">
+                            <span class="attr-label">灵石：</span>
+                            <span id="attrSpiritStone" class="attr-value">0</span>
+                        </div>
+                    </div>
                 </div>
             </div>
 

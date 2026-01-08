@@ -2532,11 +2532,15 @@ class Game {
             this.startGame();
         };
         
-        // 页签切换
+        // 页签切换（支持点击图标或文字）
         document.querySelectorAll('.tab-btn').forEach(btn => {
             btn.onclick = (e) => {
-                const tab = e.target.dataset.tab;
-                this.switchTab(tab);
+                // 如果点击的是图标或文字，获取父元素的data-tab
+                const tabBtn = e.target.closest('.tab-btn');
+                const tab = tabBtn ? tabBtn.dataset.tab : e.target.dataset.tab;
+                if (tab) {
+                    this.switchTab(tab);
+                }
             };
         });
         
@@ -2632,6 +2636,90 @@ class Game {
                 this.resetGame();
             }
         };
+        
+        // 移动端交互功能
+        this.setupMobileInteractions();
+    }
+    
+    // 设置移动端交互
+    setupMobileInteractions() {
+        // 延迟执行，确保DOM完全加载
+        setTimeout(() => {
+            // 属性面板折叠/展开
+            const toggleAttributesBtn = document.getElementById('toggleAttributesBtn');
+            const attributesPanel = document.getElementById('attributesPanel');
+            if (toggleAttributesBtn && attributesPanel) {
+                toggleAttributesBtn.onclick = () => {
+                    attributesPanel.classList.toggle('collapsed');
+                };
+            }
+            
+            // 页签导航滚动指示器
+            const tabsNavContainer = document.querySelector('.tabs-nav-container');
+            const scrollIndicatorLeft = document.getElementById('scrollIndicatorLeft');
+            const scrollIndicatorRight = document.getElementById('scrollIndicatorRight');
+            
+            if (tabsNavContainer && scrollIndicatorLeft && scrollIndicatorRight) {
+                const updateScrollIndicators = () => {
+                    const { scrollLeft, scrollWidth, clientWidth } = tabsNavContainer;
+                    scrollIndicatorLeft.style.opacity = scrollLeft > 10 ? '1' : '0';
+                    scrollIndicatorRight.style.opacity = scrollLeft < scrollWidth - clientWidth - 10 ? '1' : '0';
+                };
+                
+                tabsNavContainer.addEventListener('scroll', updateScrollIndicators);
+                window.addEventListener('resize', updateScrollIndicators);
+                updateScrollIndicators(); // 初始检查
+            }
+            
+            // 移动端汉堡菜单（可选功能）
+            const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+            const tabsNav = document.querySelector('.tabs-nav');
+            if (mobileMenuBtn && tabsNav) {
+                mobileMenuBtn.onclick = () => {
+                    tabsNav.classList.toggle('menu-open');
+                };
+                
+                // 点击页签后关闭菜单
+                document.querySelectorAll('.tab-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        if (window.innerWidth <= 768) {
+                            tabsNav.classList.remove('menu-open');
+                        }
+                    });
+                });
+            }
+            
+            // 内容区域滚动指示器
+            const contentArea = document.querySelector('.content-area');
+            if (contentArea) {
+                const updateContentScrollIndicators = () => {
+                    const { scrollTop, scrollHeight, clientHeight } = contentArea;
+                    if (scrollTop < 10) {
+                        contentArea.classList.add('scroll-top');
+                    } else {
+                        contentArea.classList.remove('scroll-top');
+                    }
+                    
+                    if (scrollTop > scrollHeight - clientHeight - 10) {
+                        contentArea.classList.add('scroll-bottom');
+                    } else {
+                        contentArea.classList.remove('scroll-bottom');
+                    }
+                };
+                
+                contentArea.addEventListener('scroll', updateContentScrollIndicators);
+                window.addEventListener('resize', updateContentScrollIndicators);
+                updateContentScrollIndicators(); // 初始检查
+            }
+            
+            // 触摸优化：增加点击区域
+            if ('ontouchstart' in window) {
+                document.querySelectorAll('button, .tab-btn, .attribute-item').forEach(el => {
+                    el.style.minHeight = '44px';
+                    el.style.touchAction = 'manipulation';
+                });
+            }
+        }, 100);
     }
     
     // 切换页签
@@ -2668,19 +2756,57 @@ class Game {
     
     // 导入存档
     importSave(data) {
+        // 停止旧的游戏循环
+        if (this.gameLoop) {
+            clearInterval(this.gameLoop);
+            this.gameLoop = null;
+        }
+        
+        // 导入数据
         this.state = data;
         this.state.lastUpdateTime = Date.now();
+        
+        // 更新UI
         this.updateUI();
+        
+        // 保存状态
         this.saveGameState();
+        
+        // 根据游戏状态重新启动游戏循环
+        if (this.state.orientation) {
+            // 如果已有修行取向，启动游戏循环
+            setTimeout(() => {
+                this.startGameLoop();
+            }, 300);
+        } else if (this.state.isMortal && this.state.mortalStage < 5) {
+            // 如果是凡人阶段，启动游戏循环
+            setTimeout(() => {
+                this.startGameLoop();
+            }, 300);
+        }
+        
         alert('导入成功！');
     }
     
     // 重置游戏
     resetGame() {
+        // 停止游戏循环
+        if (this.gameLoop) {
+            clearInterval(this.gameLoop);
+            this.gameLoop = null;
+        }
+        
+        // 清除localStorage
         localStorage.removeItem('immortalGameState');
+        
+        // 重置状态
         this.state = this.getInitialState();
         this.eventQueue = [];
         this.isPaused = false;
+        this.lastStoryCheck = 0;
+        this.lastAchievementCheck = 0;
+        
+        // 显示启动界面
         this.showStartScreen();
     }
     
