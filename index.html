@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Immortal: The Path of Enlightenment</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- 游戏启动界面（首次游戏时显示） -->
+    <div id="startScreen" class="start-screen">
+        <div class="start-content">
+            <h1>🏔️ Immortal: The Path of Enlightenment</h1>
+            <div id="worldViewText" class="world-view-text"></div>
+            <button id="startGameBtn" class="start-btn" style="display: none;">开始游戏</button>
+        </div>
+    </div>
+
+    <!-- 主游戏界面 -->
+    <div id="gameContainer" class="game-container" style="display: none;">
+        <!-- 页签导航 -->
+        <div class="tabs-nav">
+            <button class="tab-btn active" data-tab="game">游戏</button>
+            <button class="tab-btn" data-tab="history">历史回顾</button>
+            <button class="tab-btn" data-tab="achievements">成就</button>
+            <button class="tab-btn" data-tab="sects">门派</button>
+            <button class="tab-btn" data-tab="settings">设置</button>
+        </div>
+
+        <div class="main-content">
+            <!-- 侧边固定属性面板 -->
+            <div class="fixed-attributes-panel">
+                <h3>属性</h3>
+                <div class="attribute-item">
+                    <span class="attr-label">修为：</span>
+                    <span id="attrCultivation" class="attr-value">0</span>
+                </div>
+                <div class="attribute-item">
+                    <span class="attr-label">境界：</span>
+                    <span id="attrRealm" class="attr-value">炼气期 一层</span>
+                </div>
+                <div class="attribute-item">
+                    <span class="attr-label">主线：</span>
+                    <span id="attrMainStory" class="attr-value">0/20</span>
+                </div>
+                <div class="attribute-item">
+                    <span class="attr-label">灵气：</span>
+                    <span id="attrSpirit" class="attr-value">100</span>
+                </div>
+                <div class="attribute-item">
+                    <span class="attr-label">体魄：</span>
+                    <span id="attrBody" class="attr-value">50</span>
+                </div>
+                <div class="attribute-item">
+                    <span class="attr-label">法术：</span>
+                    <span id="attrMagic" class="attr-value">50</span>
+                </div>
+                <div class="attribute-item">
+                    <span class="attr-label">机缘：</span>
+                    <span id="attrLuck" class="attr-value">10</span>
+                </div>
+                <div class="attribute-item">
+                    <span class="attr-label">门派好感度：</span>
+                    <span id="attrFavor" class="attr-value">0</span>
+                </div>
+                <div class="attribute-item">
+                    <span class="attr-label">声望：</span>
+                    <span id="attrReputation" class="attr-value">0</span>
+                </div>
+                <div class="attribute-item">
+                    <span class="attr-label">灵石：</span>
+                    <span id="attrSpiritStone" class="attr-value">0</span>
+                </div>
+            </div>
+
+            <!-- 内容区域 -->
+            <div class="content-area">
+                <!-- 游戏页签 -->
+                <div id="gameTab" class="tab-content active">
+                    <!-- 凡人阶段专属面板（仅凡人阶段显示） -->
+                    <section class="mortal-section" id="mortalSection" style="display: none;">
+                        <div class="mortal-header">
+                            <h2>凡人阶段</h2>
+                            <p class="mortal-desc" id="mortalStageDesc">初始凡人阶段</p>
+                        </div>
+                        <div class="mortal-progress" id="mortalProgress">
+                            <div class="mortal-step" data-stage="1">
+                                <div class="mortal-step-header">
+                                    <span class="mortal-step-title">阶段1：出身背景</span>
+                                    <span class="mortal-step-status">待开始</span>
+                                </div>
+                                <div class="mortal-stage-progress-container" data-stage="1">
+                                    <div class="mortal-stage-progress-label">
+                                        <span>进度：</span>
+                                        <span class="mortal-stage-progress-value" id="mortalStageProgressValue1">0</span>
+                                        <span>/</span>
+                                        <span class="mortal-stage-progress-max">100</span>
+                                    </div>
+                                    <div class="mortal-stage-progress-bar">
+                                        <div class="mortal-stage-progress-fill" id="mortalStageProgressFill1" style="width: 0%"></div>
+                                    </div>
+                                    <div class="mortal-stage-progress-percent" id="mortalStageProgressPercent1">0%</div>
+                                </div>
+                            </div>
+                            <div class="mortal-step" data-stage="2">
+                                <div class="mortal-step-header">
+                                    <span class="mortal-step-title">阶段2：成长方向</span>
+                                    <span class="mortal-step-status">待开始</span>
+                                </div>
+                                <div class="mortal-stage-progress-container" data-stage="2">
+                                    <div class="mortal-stage-progress-label">
+                                        <span>进度：</span>
+                                        <span class="mortal-stage-progress-value" id="mortalStageProgressValue2">0</span>
+                                        <span>/</span>
+                                        <span class="mortal-stage-progress-max">100</span>
+                                    </div>
+                                    <div class="mortal-stage-progress-bar">
+                                        <div class="mortal-stage-progress-fill" id="mortalStageProgressFill2" style="width: 0%"></div>
+                                    </div>
+                                    <div class="mortal-stage-progress-percent" id="mortalStageProgressPercent2">0%</div>
+                                </div>
+                            </div>
+                            <div class="mortal-step" data-stage="3">
+                                <div class="mortal-step-header">
+                                    <span class="mortal-step-title">阶段3：深入学习</span>
+                                    <span class="mortal-step-status">待开始</span>
+                                </div>
+                                <div class="mortal-stage-progress-container" data-stage="3">
+                                    <div class="mortal-stage-progress-label">
+                                        <span>进度：</span>
+                                        <span class="mortal-stage-progress-value" id="mortalStageProgressValue3">0</span>
+                                        <span>/</span>
+                                        <span class="mortal-stage-progress-max">100</span>
+                                    </div>
+                                    <div class="mortal-stage-progress-bar">
+                                        <div class="mortal-stage-progress-fill" id="mortalStageProgressFill3" style="width: 0%"></div>
+                                    </div>
+                                    <div class="mortal-stage-progress-percent" id="mortalStageProgressPercent3">0%</div>
+                                </div>
+                            </div>
+                            <div class="mortal-step" data-stage="4">
+                                <div class="mortal-step-header">
+                                    <span class="mortal-step-title">阶段4：获得机缘</span>
+                                    <span class="mortal-step-status">待开始</span>
+                                </div>
+                                <div class="mortal-stage-progress-container" data-stage="4">
+                                    <div class="mortal-stage-progress-label">
+                                        <span>进度：</span>
+                                        <span class="mortal-stage-progress-value" id="mortalStageProgressValue4">0</span>
+                                        <span>/</span>
+                                        <span class="mortal-stage-progress-max">100</span>
+                                    </div>
+                                    <div class="mortal-stage-progress-bar">
+                                        <div class="mortal-stage-progress-fill" id="mortalStageProgressFill4" style="width: 0%"></div>
+                                    </div>
+                                    <div class="mortal-stage-progress-percent" id="mortalStageProgressPercent4">0%</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mortal-tip" id="mortalStageTip">完成当前阶段的事件以继续</div>
+                        
+                        <!-- 凡人阶段主动操作 -->
+                        <div class="mortal-actions">
+                            <h3>💪 日常活动</h3>
+                            <div class="mortal-actions-buttons">
+                                <button class="mortal-action-btn" data-action="work">
+                                    <span>💼 工作</span>
+                                    <span class="action-desc">获得少量灵石和声望</span>
+                                </button>
+                                <button class="mortal-action-btn" data-action="study">
+                                    <span>📚 学习</span>
+                                    <span class="action-desc">提升法术和见识</span>
+                                </button>
+                                <button class="mortal-action-btn" data-action="exercise">
+                                    <span>🏋️ 锻炼</span>
+                                    <span class="action-desc">增强体魄和意志</span>
+                                </button>
+                            </div>
+                            
+                            <h3 style="margin-top: 20px;">🔍 探索</h3>
+                            <div class="mortal-explore-container">
+                                <button id="mortalExploreBtn" class="mortal-explore-btn">
+                                    <span>🗺️ 探索周围</span>
+                                    <span class="action-desc">可能触发事件或获得奖励</span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- 凡人阶段事件列表 -->
+                        <div class="mortal-events-list">
+                            <h3>📜 阶段事件</h3>
+                            <div id="mortalEventsContainer" class="mortal-events-container">
+                                <p class="no-events">等待事件触发...</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 境界信息区域 -->
+                    <section class="realm-section">
+                        <div class="realm-info">
+                            <h2 id="currentRealm">炼气期 一层</h2>
+                            <p class="realm-desc" id="realmDesc">初入仙途，感受天地灵气</p>
+                        </div>
+                        
+                        <div class="cultivation-bar-container">
+                            <div class="cultivation-label">
+                                <span>修为：</span>
+                                <span id="cultivationValue">0</span>
+                                <span>/</span>
+                                <span id="cultivationMax">10000</span>
+                            </div>
+                            <div class="cultivation-bar">
+                                <div class="cultivation-fill" id="cultivationFill"></div>
+                            </div>
+                            <div class="cultivation-percent" id="cultivationPercent">0%</div>
+                        </div>
+
+                        <div class="cultivation-speed">
+                            <span>⚡ 修为速度：</span>
+                            <span id="cultivationSpeed">1.0</span>
+                            <span> 点/秒</span>
+                        </div>
+
+                        <!-- 手动操作按钮区域 -->
+                        <div class="cultivation-actions-container">
+                            <button id="clickCultivationBtn" class="click-cultivation-btn">
+                                <span>👆 点击修炼</span>
+                                <span class="click-cultivation-tip" id="clickCultivationTip">点击获得修为</span>
+                            </button>
+                            <button id="breakthroughBtn" class="breakthrough-btn" style="display: none;">
+                                <span>⚡ 尝试突破</span>
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- 修仙阶段主动操作面板 -->
+                    <section class="immortal-actions-section" id="immortalActionsSection" style="display: none;">
+                        <h3>🏗️ 主动操作</h3>
+                        <div class="immortal-actions-grid">
+                            <div class="immortal-action-item">
+                                <h4>🏛️ 建造建筑</h4>
+                                <div class="action-info">
+                                    <p>消耗：<span id="buildCost">100</span> 灵石</p>
+                                    <p>奖励：<span id="buildReward">+50 灵石/次</span></p>
+                                </div>
+                                <button id="buildBtn" class="immortal-action-btn" data-action="build">
+                                    <span>建造</span>
+                                </button>
+                            </div>
+                            
+                            <div class="immortal-action-item">
+                                <h4>🌱 种植灵草</h4>
+                                <div class="action-info">
+                                    <p>消耗：<span id="plantCost">50</span> 灵石</p>
+                                    <p>奖励：<span id="plantReward">+20 灵气</span></p>
+                                </div>
+                                <button id="plantBtn" class="immortal-action-btn" data-action="plant">
+                                    <span>种植</span>
+                                </button>
+                            </div>
+                            
+                            <div class="immortal-action-item">
+                                <h4>🏹 狩猎灵兽</h4>
+                                <div class="action-info">
+                                    <p>消耗：<span id="huntCost">30</span> 灵石</p>
+                                    <p>奖励：<span id="huntReward">+10 体魄</span></p>
+                                </div>
+                                <button id="huntBtn" class="immortal-action-btn" data-action="hunt">
+                                    <span>狩猎</span>
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 修行取向显示 -->
+                    <section class="orientation-section">
+                        <h3>✨ 修行取向</h3>
+                        <div class="orientation-display">
+                            <span id="currentOrientation">未选择</span>
+                        </div>
+                    </section>
+
+                    <!-- 标签面板 -->
+                    <section class="tags-section">
+                        <h3>
+                            📋 当前标签
+                            <button id="toggleTags" class="toggle-btn">展开</button>
+                        </h3>
+                        <div id="tagsContainer" class="tags-container" style="display: none;">
+                            <p class="no-tags">暂无标签</p>
+                        </div>
+                    </section>
+
+                    <!-- 普通事件列表 -->
+                    <section class="events-section">
+                        <h3>📜 最近事件</h3>
+                        <div class="events-container" id="eventsContainer">
+                            <p class="no-events">暂无事件</p>
+                        </div>
+                    </section>
+
+                    <!-- 操作按钮 -->
+                    <section class="actions-section">
+                        <!-- 突破按钮已移至修为面板 -->
+                    </section>
+                </div>
+
+                <!-- 历史回顾页签 -->
+                <div id="historyTab" class="tab-content">
+                    <section class="history-section">
+                        <h2>📖 历史回顾</h2>
+                        <div class="history-filters">
+                            <button class="filter-btn active" data-filter="all">全部</button>
+                            <button class="filter-btn" data-filter="main">主线</button>
+                            <button class="filter-btn" data-filter="side">自由剧情</button>
+                            <button class="filter-btn" data-filter="completed">已完成</button>
+                            <input type="text" id="historySearch" class="search-input" placeholder="搜索...">
+                        </div>
+                        <div id="historyContainer" class="history-container">
+                            <p class="no-history">暂无历史记录</p>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- 成就页签 -->
+                <div id="achievementsTab" class="tab-content">
+                    <section class="achievements-section">
+                        <h2>🏆 成就</h2>
+                        <div class="achievements-filters">
+                            <button class="filter-btn active" data-filter="all">全部</button>
+                            <button class="filter-btn" data-filter="progress">进度类</button>
+                            <button class="filter-btn" data-filter="story">剧情类</button>
+                            <button class="filter-btn" data-filter="tag">标签类</button>
+                            <button class="filter-btn" data-filter="explore">探索类</button>
+                            <input type="text" id="achievementsSearch" class="search-input" placeholder="搜索...">
+                        </div>
+                        <div class="achievements-stats">
+                            <span>已获得: <span id="achievementsCount">0</span>/<span id="achievementsTotal">0</span></span>
+                            <span>完成度: <span id="achievementsPercent">0%</span></span>
+                        </div>
+                        <div id="achievementsContainer" class="achievements-container">
+                            <p class="no-achievements">暂无成就数据</p>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- 门派页签 -->
+                <div id="sectsTab" class="tab-content">
+                    <section class="sects-section">
+                        <h2>🏛️ 门派</h2>
+                        <div id="sectsContainer" class="sects-container">
+                            <p class="no-sects">门派系统开发中...</p>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- 设置页签 -->
+                <div id="settingsTab" class="tab-content">
+                    <section class="settings-section">
+                        <h2>⚙️ 设置</h2>
+                        <div class="settings-actions">
+                            <button id="exportBtn" class="settings-btn">导出存档</button>
+                            <button id="importBtn" class="settings-btn">导入存档</button>
+                            <input type="file" id="importFile" accept=".json" style="display: none;">
+                            <button id="resetBtn" class="settings-btn danger">重置游戏</button>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 事件/剧情显示界面（全屏覆盖） -->
+    <div id="eventOverlay" class="event-overlay" style="display: none;">
+        <div class="event-content">
+            <div class="event-type-indicator" id="eventTypeIndicator"></div>
+            <h2 id="eventTitle"></h2>
+            <div id="eventText" class="event-text"></div>
+            <div id="eventChoices" class="event-choices"></div>
+        </div>
+    </div>
+
+    <!-- 奖励提示容器（浮动提示） -->
+    <div id="rewardNotifications" class="reward-notifications"></div>
+
+    <!-- 加载数据文件 -->
+    <script src="data/realms.js"></script>
+    <script src="data/events.js"></script>
+    <script src="data/mainStory.js"></script>
+    <script src="data/sideStories.js"></script>
+    <script src="data/tags.js"></script>
+    <script src="data/mortalEvents.js"></script>
+    <script src="data/achievements.js"></script>
+    
+    <!-- 游戏核心逻辑 -->
+    <script src="game.js"></script>
+</body>
+</html>
