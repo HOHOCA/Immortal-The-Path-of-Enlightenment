@@ -1,4 +1,12 @@
 // 游戏核心逻辑
+// 凡人阶段操作配置
+const MORTAL_ACTION_CONFIG = {
+    work: { cooldown: 30, maxPerDay: 5 },      // 工作：30秒冷却，每天5次
+    study: { cooldown: 60, maxPerDay: 3 },     // 学习：60秒冷却，每天3次
+    exercise: { cooldown: 45, maxPerDay: 3 },  // 锻炼：45秒冷却，每天3次
+    explore: { cooldown: 90, maxPerDay: 2 }    // 探索：90秒冷却，每天2次
+};
+
 class Game {
     constructor() {
         this.state = null;
@@ -183,6 +191,8 @@ class Game {
     
     // 显示凡人阶段事件
     showMortalEvent(event) {
+        this.pauseGame(); // 暂停游戏，等待玩家选择
+        
         const overlay = document.getElementById('eventOverlay');
         const typeIndicator = document.getElementById('eventTypeIndicator');
         const title = document.getElementById('eventTitle');
@@ -198,7 +208,17 @@ class Game {
             const btn = document.createElement('button');
             btn.className = 'choice-btn';
             btn.textContent = `${String.fromCharCode(65 + index)}. ${choice.text}`;
-            btn.onclick = () => this.handleMortalChoice(choice, event);
+            btn.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                try {
+                    this.handleMortalChoice(choice, event);
+                } catch (error) {
+                    console.error('处理凡人阶段选择时出错:', error);
+                    // 即使出错也要关闭事件弹窗并恢复游戏
+                    this.hideEventOverlay();
+                }
+            };
             choices.appendChild(btn);
         });
         
@@ -227,29 +247,34 @@ class Game {
         const stage = this.state.mortalStage;
         if (stage >= 5) return; // 已完成所有阶段
         
+        // 检查冷却时间和次数限制
+        if (!this.checkMortalActionAvailable(actionType)) {
+            return;
+        }
+        
         const rewards = [];
         
         switch (actionType) {
             case 'work':
-                // 工作：获得灵石和声望
-                this.state.spiritStone = (this.state.spiritStone || 0) + 10;
-                this.state.reputation = (this.state.reputation || 0) + 1;
-                rewards.push({ type: 'attribute', name: '灵石', value: 10 });
-                rewards.push({ type: 'attribute', name: '声望', value: 1 });
+                // 工作：获得灵石和声望（优化后奖励提升）
+                this.state.spiritStone = (this.state.spiritStone || 0) + 20;
+                this.state.reputation = (this.state.reputation || 0) + 3;
+                rewards.push({ type: 'attribute', name: '灵石', value: 20 });
+                rewards.push({ type: 'attribute', name: '声望', value: 3 });
                 break;
             case 'study':
-                // 学习：提升法术
+                // 学习：提升法术（优化后奖励提升）
                 const oldMagic = this.state.magic || 0;
-                this.updateAttribute('magic', 2);
+                this.updateAttribute('magic', 5);
                 const newMagic = this.state.magic || 0;
                 if (newMagic > oldMagic) {
                     rewards.push({ type: 'attribute', name: '法术', value: newMagic - oldMagic });
                 }
                 break;
             case 'exercise':
-                // 锻炼：增强体魄
+                // 锻炼：增强体魄（优化后奖励提升）
                 const oldBody = this.state.body || 0;
-                this.updateAttribute('body', 2);
+                this.updateAttribute('body', 5);
                 const newBody = this.state.body || 0;
                 if (newBody > oldBody) {
                     rewards.push({ type: 'attribute', name: '体魄', value: newBody - oldBody });
@@ -257,17 +282,277 @@ class Game {
                 break;
         }
         
-        // 增加阶段进度
-        this.increaseMortalStageProgress(stage, 5);
+        // 增加阶段进度（优化后进度提升）
+        this.increaseMortalStageProgress(stage, 10);
         
         // 显示奖励提示
         if (rewards.length > 0) {
             this.showRewardNotifications(rewards);
         }
         
+        // 更新冷却时间和次数
+        this.updateMortalActionCooldownAndCount(actionType);
+        
+        // 更新操作统计
+        this.updateMortalActionStats(actionType, rewards);
+        
+        // 检查随机事件触发（10%概率）
+        if (Math.random() < 0.1) {
+            this.triggerMortalActionRandomEvent(actionType, stage);
+        }
+        
+        // 检查连续操作特殊奖励
+        this.checkMortalActionComboReward(actionType);
+        
         // 更新UI和保存
         this.updateUI();
+        this.updateMortalActionButtons();
         this.saveGameState();
+    }
+    
+    // 检查操作是否可用（冷却时间和次数限制）
+    checkMortalActionAvailable(actionType) {
+        const config = MORTAL_ACTION_CONFIG[actionType];
+        if (!config) return false;
+        
+        // 重置每日次数（如果跨天了）
+        this.resetMortalActionCountsIfNeeded();
+        
+        // 检查冷却时间
+        if (!this.state.mortalActionCooldowns) {
+            this.state.mortalActionCooldowns = {};
+        }
+        const cooldownEnd = this.state.mortalActionCooldowns[actionType] || 0;
+        const now = Date.now();
+        if (now < cooldownEnd) {
+            // 还在冷却中
+            return false;
+        }
+        
+        // 检查次数限制
+        if (!this.state.mortalActionCounts) {
+            this.state.mortalActionCounts = {};
+        }
+        const currentCount = this.state.mortalActionCounts[actionType] || 0;
+        if (currentCount >= config.maxPerDay) {
+            // 次数已用完
+            return false;
+        }
+        
+        return true;
+    }
+    
+    // 更新操作的冷却时间和次数
+    updateMortalActionCooldownAndCount(actionType) {
+        const config = MORTAL_ACTION_CONFIG[actionType];
+        if (!config) return;
+        
+        // 更新冷却时间
+        if (!this.state.mortalActionCooldowns) {
+            this.state.mortalActionCooldowns = {};
+        }
+        this.state.mortalActionCooldowns[actionType] = Date.now() + config.cooldown * 1000;
+        
+        // 更新次数
+        if (!this.state.mortalActionCounts) {
+            this.state.mortalActionCounts = {};
+        }
+        this.state.mortalActionCounts[actionType] = (this.state.mortalActionCounts[actionType] || 0) + 1;
+    }
+    
+    // 触发操作随机事件
+    triggerMortalActionRandomEvent(actionType, stage) {
+        const eventTemplates = {
+            work: [
+                { text: '你在工作中遇到了一个贵人，他给了你一些建议。', rewards: [{ type: 'attribute', name: '声望', value: 5 }] },
+                { text: '你完成了一项重要的工作，获得了额外的报酬。', rewards: [{ type: 'attribute', name: '灵石', value: 30 }] }
+            ],
+            study: [
+                { text: '你在学习中突然领悟到了新的知识，感觉自己的见识提升了。', rewards: [{ type: 'attribute', name: '法术', value: 3 }] },
+                { text: '你读到了一本珍贵的古籍，获得了新的启发。', rewards: [{ type: 'attribute', name: '法术', value: 5 }, { type: 'attribute', name: '机缘', value: 2 }] }
+            ],
+            exercise: [
+                { text: '你在锻炼中突破了身体的极限，感觉体魄更加强健了。', rewards: [{ type: 'attribute', name: '体魄', value: 3 }] },
+                { text: '你在锻炼中领悟到了武道的真谛，意志更加坚定了。', rewards: [{ type: 'attribute', name: '体魄', value: 5 }, { type: 'attribute', name: '声望', value: 2 }] }
+            ]
+        };
+        
+        const templates = eventTemplates[actionType];
+        if (!templates || templates.length === 0) return;
+        
+        const randomEvent = templates[Math.floor(Math.random() * templates.length)];
+        
+        // 显示随机事件提示
+        setTimeout(() => {
+            const rewards = [];
+            randomEvent.rewards.forEach(reward => {
+                if (reward.type === 'attribute') {
+                    const oldValue = this.state[reward.name === '灵石' ? 'spiritStone' : 
+                                        reward.name === '声望' ? 'reputation' : 
+                                        reward.name === '法术' ? 'magic' : 
+                                        reward.name === '体魄' ? 'body' : 'luck'] || 0;
+                    
+                    if (reward.name === '灵石') {
+                        this.state.spiritStone = (this.state.spiritStone || 0) + reward.value;
+                    } else if (reward.name === '声望') {
+                        this.state.reputation = (this.state.reputation || 0) + reward.value;
+                    } else if (reward.name === '法术') {
+                        this.updateAttribute('magic', reward.value);
+                    } else if (reward.name === '体魄') {
+                        this.updateAttribute('body', reward.value);
+                    } else if (reward.name === '机缘') {
+                        this.updateAttribute('luck', reward.value);
+                    }
+                    
+                    rewards.push(reward);
+                }
+            });
+            
+            if (rewards.length > 0) {
+                this.showRewardNotifications(rewards);
+            }
+            
+            // 显示事件文本提示
+            const notification = document.createElement('div');
+            notification.className = 'reward-notification random-event';
+            notification.innerHTML = `<span class="reward-icon">✨</span><span class="reward-text">${randomEvent.text}</span>`;
+            
+            const container = document.getElementById('rewardNotifications');
+            if (container) {
+                container.appendChild(notification);
+                
+                setTimeout(() => {
+                    notification.classList.add('show');
+                }, 10);
+                
+                setTimeout(() => {
+                    notification.classList.add('hide');
+                    setTimeout(() => {
+                        if (notification.parentNode) {
+                            notification.parentNode.removeChild(notification);
+                        }
+                    }, 300);
+                }, 3000);
+            }
+        }, 500);
+    }
+    
+    // 检查连续操作特殊奖励
+    checkMortalActionComboReward(actionType) {
+        const stats = this.state.mortalActionStats && this.state.mortalActionStats[actionType];
+        if (!stats || stats.count < 3) return;
+        
+        // 每3次操作触发一次特殊奖励
+        if (stats.count % 3 === 0) {
+            const comboRewards = [];
+            const actionRewards = {
+                work: [{ type: 'attribute', name: '灵石', value: 50 }, { type: 'attribute', name: '声望', value: 5 }],
+                study: [{ type: 'attribute', name: '法术', value: 10 }],
+                exercise: [{ type: 'attribute', name: '体魄', value: 10 }],
+                explore: [{ type: 'attribute', name: '机缘', value: 5 }]
+            };
+            
+            const rewards = actionRewards[actionType];
+            if (rewards) {
+                rewards.forEach(reward => {
+                    if (reward.type === 'attribute') {
+                        if (reward.name === '灵石') {
+                            this.state.spiritStone = (this.state.spiritStone || 0) + reward.value;
+                        } else if (reward.name === '声望') {
+                            this.state.reputation = (this.state.reputation || 0) + reward.value;
+                        } else if (reward.name === '法术') {
+                            this.updateAttribute('magic', reward.value);
+                        } else if (reward.name === '体魄') {
+                            this.updateAttribute('body', reward.value);
+                        } else if (reward.name === '机缘') {
+                            this.updateAttribute('luck', reward.value);
+                        }
+                        comboRewards.push(reward);
+                    }
+                });
+                
+                if (comboRewards.length > 0) {
+                    // 显示连续操作奖励提示
+                    setTimeout(() => {
+                        const notification = document.createElement('div');
+                        notification.className = 'reward-notification combo-reward';
+                        notification.innerHTML = `<span class="reward-icon">🎁</span><span class="reward-text">连续${stats.count}次${actionType === 'work' ? '工作' : actionType === 'study' ? '学习' : actionType === 'exercise' ? '锻炼' : '探索'}！获得额外奖励！</span>`;
+                        
+                        const container = document.getElementById('rewardNotifications');
+                        if (container) {
+                            container.appendChild(notification);
+                            
+                            setTimeout(() => {
+                                notification.classList.add('show');
+                            }, 10);
+                            
+                            setTimeout(() => {
+                                notification.classList.add('hide');
+                                setTimeout(() => {
+                                    if (notification.parentNode) {
+                                        notification.parentNode.removeChild(notification);
+                                    }
+                                }, 300);
+                            }, 3000);
+                        }
+                        
+                        this.showRewardNotifications(comboRewards);
+                    }, 500);
+                }
+            }
+        }
+    }
+    
+    // 更新操作统计
+    updateMortalActionStats(actionType, rewards) {
+        if (!this.state.mortalActionStats) {
+            this.state.mortalActionStats = {};
+        }
+        
+        if (!this.state.mortalActionStats[actionType]) {
+            this.state.mortalActionStats[actionType] = {
+                count: 0,
+                totalRewards: {}
+            };
+        }
+        
+        const stats = this.state.mortalActionStats[actionType];
+        stats.count++;
+        
+        // 累计奖励
+        rewards.forEach(reward => {
+            if (reward.type === 'attribute') {
+                if (!stats.totalRewards[reward.name]) {
+                    stats.totalRewards[reward.name] = 0;
+                }
+                stats.totalRewards[reward.name] += reward.value;
+            }
+        });
+    }
+    
+    // 重置每日次数（如果跨天了）
+    resetMortalActionCountsIfNeeded() {
+        if (!this.state.mortalActionLastReset) {
+            this.state.mortalActionLastReset = Date.now();
+            return;
+        }
+        
+        const now = Date.now();
+        const lastReset = this.state.mortalActionLastReset;
+        const oneDay = 24 * 60 * 60 * 1000; // 一天的毫秒数
+        
+        // 检查是否跨天了
+        const lastResetDate = new Date(lastReset);
+        const nowDate = new Date(now);
+        
+        if (lastResetDate.getDate() !== nowDate.getDate() || 
+            lastResetDate.getMonth() !== nowDate.getMonth() || 
+            lastResetDate.getFullYear() !== nowDate.getFullYear()) {
+            // 跨天了，重置次数和统计
+            this.state.mortalActionCounts = {};
+            this.state.mortalActionStats = {};
+            this.state.mortalActionLastReset = now;
+        }
     }
     
     // 执行凡人阶段探索
@@ -277,22 +562,27 @@ class Game {
         const stage = this.state.mortalStage;
         if (stage >= 5) return; // 已完成所有阶段
         
-        // 随机获得奖励
+        // 检查冷却时间和次数限制
+        if (!this.checkMortalActionAvailable('explore')) {
+            return;
+        }
+        
+        // 随机获得奖励（优化后事件触发概率提升到50%）
         const rewards = [];
         const random = Math.random();
         
-        if (random < 0.3) {
-            // 30%概率获得灵石
+        if (random < 0.2) {
+            // 20%概率获得灵石
             const amount = Math.floor(Math.random() * 20) + 5;
             this.state.spiritStone = (this.state.spiritStone || 0) + amount;
             rewards.push({ type: 'attribute', name: '灵石', value: amount });
-        } else if (random < 0.6) {
-            // 30%概率获得机缘
+        } else if (random < 0.4) {
+            // 20%概率获得机缘
             const amount = Math.floor(Math.random() * 3) + 1;
             this.state.luck = (this.state.luck || 0) + amount;
             rewards.push({ type: 'attribute', name: '机缘', value: amount });
-        } else if (random < 0.8) {
-            // 20%概率获得属性
+        } else if (random < 0.5) {
+            // 10%概率获得属性
             const attrType = ['spirit', 'body', 'magic'][Math.floor(Math.random() * 3)];
             const attrNames = { spirit: '灵气', body: '体魄', magic: '法术' };
             const oldValue = this.state[attrType] || 0;
@@ -302,24 +592,299 @@ class Game {
                 rewards.push({ type: 'attribute', name: attrNames[attrType], value: newValue - oldValue });
             }
         } else {
-            // 20%概率触发普通事件
+            // 50%概率触发普通事件（优化后概率提升）
             const event = getRandomMortalEvent(stage);
             if (event) {
                 this.addToEventQueue(event, 'mortal_normal');
             }
         }
         
-        // 增加阶段进度（探索增加更多进度）
-        this.increaseMortalStageProgress(stage, 8);
+        // 增加阶段进度（探索增加更多进度，优化后提升）
+        this.increaseMortalStageProgress(stage, 15);
         
         // 显示奖励提示
         if (rewards.length > 0) {
             this.showRewardNotifications(rewards);
         }
         
+        // 更新冷却时间和次数
+        this.updateMortalActionCooldownAndCount('explore');
+        
+        // 更新操作统计
+        this.updateMortalActionStats('explore', rewards);
+        
+        // 探索已经有50%概率触发事件，不需要额外随机事件
+        
+        // 检查连续操作特殊奖励
+        this.checkMortalActionComboReward('explore');
+        
         // 更新UI和保存
         this.updateUI();
+        this.updateMortalActionButtons();
         this.saveGameState();
+    }
+    
+    // 更新凡人阶段操作按钮的显示（冷却时间、剩余次数）
+    updateMortalActionButtons() {
+        if (!this.state.isMortal) return;
+        
+        // 重置每日次数（如果跨天了）
+        this.resetMortalActionCountsIfNeeded();
+        
+        const now = Date.now();
+        
+        // 更新日常活动按钮（工作、学习、锻炼）
+        ['work', 'study', 'exercise'].forEach(actionType => {
+            const btn = document.querySelector(`.mortal-action-btn[data-action="${actionType}"]`);
+            if (!btn) return;
+            
+            const config = MORTAL_ACTION_CONFIG[actionType];
+            if (!config) return;
+            
+            // 获取冷却时间和次数
+            const cooldownEnd = (this.state.mortalActionCooldowns && this.state.mortalActionCooldowns[actionType]) || 0;
+            const currentCount = (this.state.mortalActionCounts && this.state.mortalActionCounts[actionType]) || 0;
+            const remainingCount = config.maxPerDay - currentCount;
+            
+            // 计算剩余冷却时间
+            const remainingCooldown = Math.max(0, Math.ceil((cooldownEnd - now) / 1000));
+            
+            // 检查是否可用
+            const isAvailable = remainingCooldown === 0 && remainingCount > 0;
+            
+            // 更新按钮状态
+            if (isAvailable) {
+                btn.disabled = false;
+                btn.classList.remove('cooldown', 'disabled');
+                // 显示剩余次数和累计信息
+                const desc = btn.querySelector('.action-desc');
+                if (desc) {
+                    const actionNames = { work: '工作', study: '学习', exercise: '锻炼' };
+                    let descText = `剩余${remainingCount}次`;
+                    
+                    // 显示累计信息
+                    const stats = this.state.mortalActionStats && this.state.mortalActionStats[actionType];
+                    if (stats && stats.count > 0) {
+                        const rewardTexts = [];
+                        Object.keys(stats.totalRewards).forEach(name => {
+                            const value = stats.totalRewards[name];
+                            if (value > 0) {
+                                rewardTexts.push(`${name}+${value}`);
+                            }
+                        });
+                        if (rewardTexts.length > 0) {
+                            descText += ` | 今日${stats.count}次: ${rewardTexts.join(', ')}`;
+                        }
+                    }
+                    
+                    desc.textContent = descText;
+                }
+            } else {
+                btn.disabled = true;
+                if (remainingCooldown > 0) {
+                    btn.classList.add('cooldown');
+                    // 显示冷却时间
+                    const desc = btn.querySelector('.action-desc');
+                    if (desc) {
+                        desc.textContent = `冷却中: ${remainingCooldown}秒`;
+                    }
+                } else if (remainingCount === 0) {
+                    btn.classList.add('disabled');
+                    const desc = btn.querySelector('.action-desc');
+                    if (desc) {
+                        desc.textContent = '今日次数已用完';
+                    }
+                }
+            }
+        });
+        
+        // 更新探索按钮
+        const exploreBtn = document.getElementById('mortalExploreBtn');
+        if (exploreBtn) {
+            const config = MORTAL_ACTION_CONFIG.explore;
+            const cooldownEnd = (this.state.mortalActionCooldowns && this.state.mortalActionCooldowns.explore) || 0;
+            const currentCount = (this.state.mortalActionCounts && this.state.mortalActionCounts.explore) || 0;
+            const remainingCount = config.maxPerDay - currentCount;
+            const remainingCooldown = Math.max(0, Math.ceil((cooldownEnd - now) / 1000));
+            const isAvailable = remainingCooldown === 0 && remainingCount > 0;
+            
+            if (isAvailable) {
+                exploreBtn.disabled = false;
+                exploreBtn.classList.remove('cooldown', 'disabled');
+                const desc = exploreBtn.querySelector('.action-desc');
+                if (desc) {
+                    let descText = `剩余${remainingCount}次`;
+                    
+                    // 显示累计信息
+                    const stats = this.state.mortalActionStats && this.state.mortalActionStats.explore;
+                    if (stats && stats.count > 0) {
+                        const rewardTexts = [];
+                        Object.keys(stats.totalRewards).forEach(name => {
+                            const value = stats.totalRewards[name];
+                            if (value > 0) {
+                                rewardTexts.push(`${name}+${value}`);
+                            }
+                        });
+                        if (rewardTexts.length > 0) {
+                            descText += ` | 今日${stats.count}次: ${rewardTexts.join(', ')}`;
+                        }
+                    }
+                    
+                    desc.textContent = descText;
+                }
+            } else {
+                exploreBtn.disabled = true;
+                if (remainingCooldown > 0) {
+                    exploreBtn.classList.add('cooldown');
+                    const desc = exploreBtn.querySelector('.action-desc');
+                    if (desc) {
+                        desc.textContent = `冷却中: ${remainingCooldown}秒`;
+                    }
+                } else if (remainingCount === 0) {
+                    exploreBtn.classList.add('disabled');
+                    const desc = exploreBtn.querySelector('.action-desc');
+                    if (desc) {
+                        desc.textContent = '今日次数已用完';
+                    }
+                }
+            }
+        }
+    }
+    
+    // 检查凡人阶段进度里程碑
+    checkMortalStageMilestones(stage, oldProgress, newProgress) {
+        if (!this.state.mortalStageMilestones) {
+            this.state.mortalStageMilestones = {};
+        }
+        
+        const stageKey = `stage${stage}`;
+        if (!this.state.mortalStageMilestones[stageKey]) {
+            this.state.mortalStageMilestones[stageKey] = [];
+        }
+        const triggeredMilestones = this.state.mortalStageMilestones[stageKey];
+        
+        // 检查25%里程碑（阶段内小事件）
+        if (oldProgress < 25 && newProgress >= 25 && !triggeredMilestones.includes(25)) {
+            triggeredMilestones.push(25);
+            this.triggerMortalStageMilestone(stage, 25);
+        }
+        
+        // 检查50%里程碑（小事件 + 少量属性奖励）
+        if (oldProgress < 50 && newProgress >= 50 && !triggeredMilestones.includes(50)) {
+            triggeredMilestones.push(50);
+            this.triggerMortalStageMilestone(stage, 50);
+        }
+        
+        // 检查75%里程碑（额外属性奖励 + 提示）
+        if (oldProgress < 75 && newProgress >= 75 && !triggeredMilestones.includes(75)) {
+            triggeredMilestones.push(75);
+            this.triggerMortalStageMilestone(stage, 75);
+        }
+    }
+    
+    // 触发凡人阶段里程碑
+    triggerMortalStageMilestone(stage, milestone) {
+        if (milestone === 25) {
+            // 25%：触发阶段内小事件
+            const event = getRandomMortalEvent(stage);
+            if (event) {
+                // 标记为里程碑事件
+                event.isMilestone = true;
+                event.milestonePercent = 25;
+                this.addToEventQueue(event, 'mortal_milestone');
+            }
+        } else if (milestone === 50) {
+            // 50%：触发小事件 + 少量属性奖励
+            const event = getRandomMortalEvent(stage);
+            if (event) {
+                event.isMilestone = true;
+                event.milestonePercent = 50;
+                this.addToEventQueue(event, 'mortal_milestone');
+            }
+            
+            // 给予少量属性奖励
+            const rewards = [];
+            const attrType = ['spirit', 'body', 'magic'][Math.floor(Math.random() * 3)];
+            const attrNames = { spirit: '灵气', body: '体魄', magic: '法术' };
+            const oldValue = this.state[attrType] || 0;
+            this.updateAttribute(attrType, 3);
+            const newValue = this.state[attrType] || 0;
+            if (newValue > oldValue) {
+                rewards.push({ type: 'attribute', name: attrNames[attrType], value: newValue - oldValue });
+            }
+            if (rewards.length > 0) {
+                this.showRewardNotifications(rewards);
+            }
+        } else if (milestone === 75) {
+            // 75%：获得额外属性奖励 + 提示
+            const rewards = [];
+            
+            // 随机获得2-3种属性奖励
+            const attrTypes = ['spirit', 'body', 'magic'];
+            const selectedAttrs = [];
+            for (let i = 0; i < 2; i++) {
+                const randomAttr = attrTypes[Math.floor(Math.random() * attrTypes.length)];
+                if (!selectedAttrs.includes(randomAttr)) {
+                    selectedAttrs.push(randomAttr);
+                }
+            }
+            
+            selectedAttrs.forEach(attrType => {
+                const attrNames = { spirit: '灵气', body: '体魄', magic: '法术' };
+                const oldValue = this.state[attrType] || 0;
+                this.updateAttribute(attrType, 5);
+                const newValue = this.state[attrType] || 0;
+                if (newValue > oldValue) {
+                    rewards.push({ type: 'attribute', name: attrNames[attrType], value: newValue - oldValue });
+                }
+            });
+            
+            if (rewards.length > 0) {
+                this.showRewardNotifications(rewards);
+            }
+            
+            // 显示里程碑提示
+            this.showMilestoneNotification(stage, 75);
+        }
+        
+        this.updateUI();
+        this.saveGameState();
+    }
+    
+    // 显示里程碑提示
+    showMilestoneNotification(stage, milestone) {
+        const messages = {
+            50: '🎉 达到阶段进度50%！获得额外奖励！',
+            75: '🎉 达到阶段进度75%！获得丰厚奖励！'
+        };
+        
+        const message = messages[milestone];
+        if (message) {
+            // 直接显示里程碑消息（使用alert或创建特殊提示）
+            setTimeout(() => {
+                const notification = document.createElement('div');
+                notification.className = 'reward-notification milestone';
+                notification.innerHTML = `<span class="reward-icon">🎉</span><span class="reward-text">${message}</span>`;
+                
+                const container = document.getElementById('rewardNotifications');
+                if (container) {
+                    container.appendChild(notification);
+                    
+                    setTimeout(() => {
+                        notification.classList.add('show');
+                    }, 10);
+                    
+                    setTimeout(() => {
+                        notification.classList.add('hide');
+                        setTimeout(() => {
+                            if (notification.parentNode) {
+                                notification.parentNode.removeChild(notification);
+                            }
+                        }, 300);
+                    }, 3000);
+                }
+            }, 500);
+        }
     }
     
     // 增加凡人阶段进度
@@ -334,10 +899,15 @@ class Game {
         }
         
         const maxProgress = 100;
+        const oldProgress = this.state.mortalStageProgress[stageKey];
         this.state.mortalStageProgress[stageKey] = Math.min(
             this.state.mortalStageProgress[stageKey] + amount,
             maxProgress
         );
+        const newProgress = this.state.mortalStageProgress[stageKey];
+        
+        // 检查里程碑（25%、50%、75%）
+        this.checkMortalStageMilestones(stage, oldProgress, newProgress);
         
         // 立即更新当前阶段的进度条UI
         this.updateMortalStageProgressUI(stage);
@@ -519,6 +1089,12 @@ class Game {
             mortalEventProgress: 0, // 凡人阶段事件进度值
             mortalEventsList: [], // 凡人阶段事件列表
             mortalStageProgress: {}, // 每个阶段的进度值 {stage1: 0, stage2: 0, ...}
+            mortalStageMilestones: {}, // 每个阶段已触发的里程碑 {stage1: [25, 50, 75], ...}
+            // 操作冷却时间和次数限制
+            mortalActionCooldowns: {}, // {work: 0, study: 0, exercise: 0, explore: 0} - 冷却结束时间戳
+            mortalActionCounts: {}, // {work: 0, study: 0, exercise: 0, explore: 0} - 今日已使用次数
+            mortalActionLastReset: null, // 上次重置次数的时间（用于每天重置）
+            mortalActionStats: {}, // {work: {count: 0, totalRewards: {spiritStone: 0, reputation: 0}}, ...} - 今日操作统计
             
             // 8个属性
             spirit: 100,
@@ -570,6 +1146,10 @@ class Game {
         this.gameLoop = setInterval(() => {
             if (!this.isPaused) {
                 this.updateGame();
+                // 更新操作按钮的冷却时间显示
+                if (this.state.isMortal) {
+                    this.updateMortalActionButtons();
+                }
             }
         }, 1000); // 每秒更新一次
     }
@@ -766,8 +1346,8 @@ class Game {
             this.state.mortalStageProgress[stageKey] = 0;
         }
         
-        // 自动增长：0.5点/秒（比修为慢一些，因为凡人阶段）
-        const autoGain = 0.5 * timeDiff;
+        // 自动增长：1.0点/秒（优化后提升速度）
+        const autoGain = 1.0 * timeDiff;
         this.state.mortalStageProgress[stageKey] += autoGain;
         
         // 检查是否达到上限（100）
@@ -1010,7 +1590,17 @@ class Game {
             const btn = document.createElement('button');
             btn.className = 'choice-btn';
             btn.textContent = `${String.fromCharCode(65 + index)}. ${choice.text}`;
-            btn.onclick = () => this.handleChoice(choice, event, type);
+            btn.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                try {
+                    this.handleChoice(choice, event, type);
+                } catch (error) {
+                    console.error('处理选择时出错:', error);
+                    // 即使出错也要关闭事件弹窗
+                    this.hideEventOverlay();
+                }
+            };
             choices.appendChild(btn);
         });
         
@@ -1257,8 +1847,13 @@ class Game {
     // 隐藏事件覆盖层
     hideEventOverlay() {
         const overlay = document.getElementById('eventOverlay');
-        overlay.style.display = 'none';
-        this.resumeGame();
+        if (overlay) {
+            overlay.style.display = 'none';
+            this.resumeGame();
+            console.log('Event overlay hidden');
+        } else {
+            console.warn('Event overlay element not found');
+        }
     }
     
     // 暂停游戏
@@ -1506,6 +2101,9 @@ class Game {
             
             // 更新凡人阶段进度显示
             this.updateMortalProgress();
+            
+            // 更新操作按钮显示
+            this.updateMortalActionButtons();
             
             // 更新属性面板
             document.getElementById('attrCultivation').textContent = '0';

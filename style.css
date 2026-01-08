@@ -732,6 +732,9 @@ body {
     box-shadow: 
         0 10px 40px rgba(0,0,0,0.3),
         inset 0 1px 0 rgba(255,255,255,0.9);
+    position: relative;
+    z-index: 2001;
+    pointer-events: auto;
 }
 
 /* 事件类型指示器（用于视觉区分）- 水墨风格 */
@@ -794,6 +797,9 @@ body {
     color: #2c2c2c;
     box-shadow: 0 2px 4px rgba(0,0,0,0.05);
     font-weight: 300;
+    position: relative;
+    z-index: 2002;
+    pointer-events: auto;
 }
 
 .choice-btn:hover {
@@ -1121,11 +1127,27 @@ body {
     font-size: 0.95em;
 }
 
-.mortal-action-btn:hover {
+.mortal-action-btn:hover:not(:disabled) {
     background: rgba(255,255,255,1);
     border-color: #6a8b6a;
     transform: translateY(-2px);
     box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.mortal-action-btn:disabled,
+.mortal-action-btn.cooldown,
+.mortal-action-btn.disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background: rgba(200,200,190,0.8);
+}
+
+.mortal-action-btn.cooldown {
+    border-color: #8b8b7a;
+}
+
+.mortal-action-btn.disabled {
+    border-color: #6a6a5a;
 }
 
 .mortal-action-btn .action-desc {
@@ -1156,10 +1178,18 @@ body {
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
 }
 
-.mortal-explore-btn:hover {
+.mortal-explore-btn:hover:not(:disabled) {
     background: linear-gradient(135deg, #7a9b7a 0%, #5a7a5a 100%);
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.mortal-explore-btn:disabled,
+.mortal-explore-btn.cooldown,
+.mortal-explore-btn.disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background: linear-gradient(135deg, #5a6a5a 0%, #3a4a3a 100%);
 }
 
 .mortal-explore-btn .action-desc {
@@ -1293,6 +1323,22 @@ body {
 .reward-notification.hide {
     opacity: 0;
     transform: translateX(100px);
+}
+
+.reward-notification.random-event {
+    background: linear-gradient(135deg, rgba(138,138,122,0.95) 0%, rgba(106,106,90,0.95) 100%);
+    border-left-color: #8b8b7a;
+}
+
+.reward-notification.combo-reward {
+    background: linear-gradient(135deg, rgba(106,138,106,0.95) 0%, rgba(74,106,74,0.95) 100%);
+    border-left-color: #6a8b6a;
+}
+
+.reward-notification.milestone {
+    background: linear-gradient(135deg, rgba(138,106,74,0.95) 0%, rgba(106,74,54,0.95) 100%);
+    border-left-color: #8a6a4a;
+    font-weight: bold;
 }
 
 .achievement-notification {
