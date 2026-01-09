@@ -24,10 +24,12 @@ class Game {
         this.loadGameState();
         this.setupEventListeners();
         
-        // 检查是否是首次游戏
-        if (!this.state || !this.state.orientation) {
+        // 检查是否是首次游戏：存档中没有游戏开始时间
+        // 注意：loadGameState() 如果没有存档或加载失败，会使用初始状态（gameStartTime为null）
+        if (!this.state.gameStartTime) {
             this.showStartScreen();
         } else {
+            // 有存档且已开始游戏，直接启动游戏
             this.startGame();
         }
     }
@@ -77,6 +79,12 @@ class Game {
         // 先更新UI，确保游戏界面完全加载
         this.updateUI();
         
+        // 确保gameStartTime存在（用于延迟首次主线剧情和存档判断）
+        if (!this.state.gameStartTime) {
+            this.state.gameStartTime = Date.now();
+            this.saveGameState(); // 立即保存，确保刷新后能识别为已开始游戏
+        }
+        
         // 检查是否是凡人阶段
         if (this.state.isMortal && this.state.mortalStage < 5) {
             // 凡人阶段，启动游戏循环（事件会自动触发）
@@ -89,10 +97,6 @@ class Game {
                 this.showOrientationSelection();
             }, 300);
         } else {
-            // 如果已有存档，确保gameStartTime存在（用于延迟首次主线剧情）
-            if (!this.state.gameStartTime) {
-                this.state.gameStartTime = Date.now();
-            }
             // 延迟启动游戏循环，避免立即触发事件
             setTimeout(() => {
                 this.startGameLoop();
